@@ -84,6 +84,29 @@ export const initializeDatabase = async () => {
       )
     `);
 
+    // Teams table (for team-based tournaments)
+    await query(`
+      CREATE TABLE IF NOT EXISTS teams (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        tournament_id UUID NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+        name VARCHAR(255) NOT NULL,
+        logo_url VARCHAR(500),
+        color VARCHAR(7),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    // Team members table
+    await query(`
+      CREATE TABLE IF NOT EXISTS team_members (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        team_id UUID NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+        participant_id UUID NOT NULL REFERENCES participants(id) ON DELETE CASCADE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE(team_id, participant_id)
+      )
+    `);
+
     console.log('✓ Database initialized successfully');
   } catch (error) {
     console.error('Database initialization error:', error);

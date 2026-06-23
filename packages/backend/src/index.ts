@@ -7,6 +7,7 @@ import { predictionsRouter } from './routes/predictions';
 import { usersRouter } from './routes/users';
 import { participantsRouter } from './routes/participants';
 import { matchesRouter } from './routes/matches';
+import { teamsRouter } from './routes/teams';
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ app.use('/api/predictions', predictionsRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/participants', participantsRouter);
 app.use('/api/matches', matchesRouter);
+app.use('/api/teams', teamsRouter);
 
 // Error handling
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
