@@ -1,0 +1,16 @@
+{
+  "name": "prono",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Platform for creating and managing tournament predictions",
+  "scripts": {
+    "dev": "pnpm -r run dev",
+    "build": "pnpm -r run build",
+    "start": "pnpm --filter backend start",
+    "lint": "pnpm -r run lint",
+    "type-check": "pnpm -r run type-check"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0"
+  }
+}
