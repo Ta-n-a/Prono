@@ -1,16 +1,18 @@
 import { useState, FormEvent } from 'react';
 
 interface LoginPageProps {
-  onLogin: (odName: string) => void;
+  onLogin: (odName: string, adminCode?: string) => void;
 }
 
 export function LoginPage({ onLogin }: LoginPageProps) {
   const [name, setName] = useState('');
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [adminCode, setAdminCode] = useState('');
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (name.trim()) {
-      onLogin(name.trim());
+      onLogin(name.trim(), adminCode || undefined);
     }
   };
 
@@ -39,6 +41,17 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               autoFocus
               className="w-full px-4 py-3 bg-cdl-dark border border-cdl-border rounded-lg text-white placeholder-cdl-muted focus:outline-none focus:border-cdl-accent transition-colors text-center text-lg"
             />
+
+            {showAdmin && (
+              <input
+                type="password"
+                value={adminCode}
+                onChange={e => setAdminCode(e.target.value)}
+                placeholder="Code admin..."
+                className="w-full px-4 py-3 bg-cdl-dark border border-cdl-border rounded-lg text-white placeholder-cdl-muted focus:outline-none focus:border-cdl-red transition-colors text-center text-sm"
+              />
+            )}
+
             <button
               type="submit"
               disabled={!name.trim()}
@@ -47,6 +60,15 @@ export function LoginPage({ onLogin }: LoginPageProps) {
               C'est parti
             </button>
           </form>
+
+          {!showAdmin && (
+            <button
+              onClick={() => setShowAdmin(true)}
+              className="w-full mt-3 text-xs text-cdl-muted hover:text-cdl-red transition-colors cursor-pointer bg-transparent border-none"
+            >
+              Connexion admin
+            </button>
+          )}
         </div>
 
         <div className="mt-8 grid grid-cols-3 gap-3 text-center">

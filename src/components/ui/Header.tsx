@@ -4,15 +4,17 @@ interface HeaderProps {
   odName: string | undefined;
   isAdmin: boolean;
   onLogout: () => void;
+  onDeleteAccount?: () => void;
 }
 
 const NAV_ITEMS = [
   { path: '/bracket', label: 'Bracket' },
   { path: '/predictions', label: 'Pronos Tournoi' },
+  { path: '/all-predictions', label: 'Pronos' },
   { path: '/leaderboard', label: 'Classement' },
 ];
 
-export function Header({ odName, isAdmin, onLogout }: HeaderProps) {
+export function Header({ odName, isAdmin, onLogout, onDeleteAccount }: HeaderProps) {
   const location = useLocation();
 
   return (
@@ -63,6 +65,14 @@ export function Header({ odName, isAdmin, onLogout }: HeaderProps) {
                   className="text-xs text-cdl-muted hover:text-cdl-red transition-colors cursor-pointer bg-transparent border-none"
                 >
                   Quitter
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm('Supprimer ton compte et tous tes pronos ?')) onDeleteAccount?.();
+                  }}
+                  className="text-xs text-cdl-muted hover:text-cdl-red transition-colors cursor-pointer bg-transparent border-none hidden sm:inline"
+                >
+                  Supprimer
                 </button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import {
   setDoc,
   getDoc,
   getDocs,
+  deleteDoc,
   collection,
   onSnapshot,
 } from 'firebase/firestore';
@@ -78,6 +79,25 @@ export async function getAllUsers(): Promise<UserProfile[]> {
     return snap.docs.map(d => d.data() as UserProfile);
   }
   return localGetAll('user_');
+}
+
+export async function deleteUserAccount(odName: string) {
+  if (db) {
+    await deleteDoc(doc(db, 'users', odName));
+    await deleteDoc(doc(db, 'tournamentPredictions', odName));
+    const preds = await getDocs(collection(db, 'predictions'));
+    for (const d of preds.docs) {
+      if ((d.data() as MatchPrediction).odName === odName) {
+        await deleteDoc(d.ref);
+      }
+    }
+  }
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key && (key === `user_${odName}` || key === `tpred_${odName}` || key.startsWith(`pred_${odName}_`))) {
+      localStorage.removeItem(key);
+    }
+  }
 }
 
 // ---- MATCH PREDICTIONS ----

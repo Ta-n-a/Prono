@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { MATCHES } from '../../data/bracket';
 import { resolveAllTeams } from '../../data/resolveTeams';
-import { MatchResult } from '../../lib/types';
+import { MatchResult, MatchPrediction } from '../../lib/types';
 import { MatchCard, CARD_W, CARD_H } from './MatchCard';
 
 interface BracketProps {
   results: MatchResult[];
+  userPredictions?: MatchPrediction[];
 }
 
 const COL = 300;
@@ -55,8 +56,9 @@ const CONNECTORS: { from: string; to: string }[] = [
 const TOTAL_W = POS['gf-1'].x + CARD_W + 20;
 const TOTAL_H = POS['er1-4'].y + CARD_H + 20;
 
-export function Bracket({ results }: BracketProps) {
+export function Bracket({ results, userPredictions = [] }: BracketProps) {
   const resultMap = useMemo(() => new Map(results.map(r => [r.matchId, r])), [results]);
+  const predMap = useMemo(() => new Map(userPredictions.map(p => [p.matchId, p])), [userPredictions]);
   const resolvedTeams = useMemo(() => resolveAllTeams(results), [results]);
 
   return (
@@ -112,6 +114,7 @@ export function Bracket({ results }: BracketProps) {
               <MatchCard
                 match={match}
                 result={resultMap.get(match.id)}
+                prediction={predMap.get(match.id)}
                 resolvedTeam1Id={teams?.team1}
                 resolvedTeam2Id={teams?.team2}
               />

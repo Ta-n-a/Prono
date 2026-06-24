@@ -1,18 +1,32 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { MATCHES, ROUND_LABELS } from '../../data/bracket';
 import { resolveAllTeams } from '../../data/resolveTeams';
 import { TEAMS, TEAM_MAP, ALL_PLAYERS } from '../../data/teams';
-import { MatchResult, MapResult, TournamentResult } from '../../lib/types';
+import { MatchResult, MapResult, TournamentResult, UserProfile } from '../../lib/types';
+import { getAllUsers } from '../../lib/firebase';
+import { fetchCompletedResults } from '../../lib/citoApi';
 
 interface AdminPanelProps {
   matchResults: MatchResult[];
   tournamentResult: TournamentResult | null;
   onSaveMatch: (result: MatchResult) => Promise<void>;
   onSaveTournament: (result: TournamentResult) => Promise<void>;
+  onDeleteUser: (odName: string) => Promise<void>;
 }
 
-export function AdminPanel({ matchResults, tournamentResult, onSaveMatch, onSaveTournament }: AdminPanelProps) {
-  const [tab, setTab] = useState<'matches' | 'tournament'>('matches');
+export function AdminPanel({ matchResults, tournamentResult, onSaveMatch, onSaveTournament, onDeleteUser }: AdminPanelProps) {
+  const [tab, setTab] = useState<'matches' | 'tournament' | 'users'>('matches');
+  const [users, setUsers] = useState<UserProfile[]>([]);
+
+  useEffect(() => {
+    getAllUsers().then(setUsers);
+  }, []);
+
+  const handleDeleteUser = async (odName: string) => {
+    if (!confirm(`Supprimer le compte "${odName}" et tous ses pronos ?`)) return;
+    await onDeleteUser(odName);
+    setUsers(prev => prev.filter(u => u.odName !== odName));
+  };
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
@@ -36,18 +50,44 @@ export function AdminPanel({ matchResults, tournamentResult, onSaveMatch, onSave
         >
           Tournoi
         </button>
+        <button
+          onClick={() => setTab('users')}
+          className={`px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer border-none transition-colors ${
+            tab === 'users' ? 'bg-cdl-red text-white' : 'bg-cdl-card text-cdl-muted'
+          }`}
+        >
+          Joueurs
+        </button>
       </div>
 
       {tab === 'matches' ? (
-        <MatchResults
-          matchResults={matchResults}
-          onSave={onSaveMatch}
-        />
+        <MatchResults matchResults={matchResults} onSave={onSaveMatch} onFetchAll={async () => {
+          const { results, fetched, errors } = await fetchCompletedResults();
+          for (const r of results) {
+            await onSaveMatch(r);
+          }
+          return { fetched, errors };
+        }} />
+      ) : tab === 'tournament' ? (
+        <TournamentResults result={tournamentResult} onSave={onSaveTournament} />
       ) : (
-        <TournamentResults
-          result={tournamentResult}
-          onSave={onSaveTournament}
-        />
+        <div className="space-y-2">
+          <p className="text-xs text-cdl-muted mb-4">{users.length} joueur(s) inscrits</p>
+          {users.map(u => (
+            <div key={u.odName} className="flex items-center justify-between bg-cdl-card border border-cdl-border rounded-lg p-3">
+              <div>
+                <span className="text-sm font-semibold text-white">{u.odName}</span>
+                {u.isAdmin && <span className="ml-2 text-[10px] bg-cdl-red/20 text-cdl-red px-1.5 py-0.5 rounded">Admin</span>}
+              </div>
+              <button
+                onClick={() => handleDeleteUser(u.odName)}
+                className="text-xs text-cdl-muted hover:text-cdl-red transition-colors cursor-pointer bg-transparent border-none"
+              >
+                Supprimer
+              </button>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -56,15 +96,39 @@ export function AdminPanel({ matchResults, tournamentResult, onSaveMatch, onSave
 function MatchResults({
   matchResults,
   onSave,
+  onFetchAll,
 }: {
   matchResults: MatchResult[];
   onSave: (r: MatchResult) => Promise<void>;
+  onFetchAll: () => Promise<{ fetched: number; errors: string[] }>;
 }) {
   const resultMap = new Map(matchResults.map(r => [r.matchId, r]));
   const resolved = useMemo(() => resolveAllTeams(matchResults), [matchResults]);
+  const [fetching, setFetching] = useState(false);
+  const [fetchMsg, setFetchMsg] = useState('');
+
+  const handleFetch = async () => {
+    setFetching(true);
+    setFetchMsg('');
+    const { fetched, errors } = await onFetchAll();
+    const msgs = [`${fetched} resultat(s) importe(s)`];
+    if (errors.length) msgs.push(...errors);
+    setFetchMsg(msgs.join(' | '));
+    setFetching(false);
+  };
 
   return (
     <div className="space-y-3">
+      <button
+        onClick={handleFetch}
+        disabled={fetching}
+        className="w-full py-3 bg-cdl-blue text-white font-bold rounded-lg cursor-pointer border-none disabled:opacity-50 mb-4"
+      >
+        {fetching ? 'Chargement...' : 'Fetch resultats (API)'}
+      </button>
+      {fetchMsg && (
+        <p className="text-xs text-cdl-muted bg-cdl-dark rounded-lg p-2 mb-2">{fetchMsg}</p>
+      )}
       {MATCHES.map(match => {
         const existing = resultMap.get(match.id);
         const teams = resolved.get(match.id);
